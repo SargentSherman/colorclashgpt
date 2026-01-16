@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Color Clash</title>
+<style>
+    body { display: flex; flex-direction: column; align-items: center; font-family: Arial, sans-serif; background: #222; color: white; margin:0; padding:0; }
+    h1 { margin: 20px; font-size: 2em; }
+    #gameCanvas { background: #333; display: block; margin: 0 auto; touch-action: manipulation; }
+    #blocks { margin-top: 10px; display: flex; justify-content: center; }
+    .block { display: inline-block; margin: 5px; border-radius: 5px; touch-action: manipulation; }
+</style>
+</head>
+<body>
+<h1>Color Clash</h1>
+<canvas id="gameCanvas"></canvas>
+<div id="blocks"></div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let gridSize = 8;
+let grid = Array.from({ length: gridSize }, () => Array(gridSize).fill(null));
+const colors = ['red', 'green', 'blue', 'yellow', 'purple'];
+let bottomBlocks = generateBottomBlocks();
+
+// Responsive canvas size for mobile
+function resizeCanvas() {
+    const size = Math.min(window.innerWidth - 20, 400);
+    canvas.width = size;
+    canvas.height = size;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+const cellSize = () => canvas.width / gridSize;
+
+function generateBottomBlocks() {
+    return Array.from({ length: 3 }, () => colors[Math.floor(Math.random() * colors.length)]);
+}
+
+function drawGrid() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for(let y=0; y<gridSize; y++) {
+        for(let x=0; x<gridSize; x++) {
+            ctx.fillStyle = grid[y][x] || '#555';
+            ctx.fillRect(x*cellSize(), y*cellSize(), cellSize()-2, cellSize()-2);
+        }
+    }
+}
+
+function drawBottomBlocks() {
+    const container = document.getElementById('blocks');
+    container.innerHTML = '';
+    bottomBlocks.forEach((color, index) => {
+        const block = document.createElement('div');
+        block.classList.add('block');
+        block.style.background = color;
+        block.style.width = `${cellSize() - 10}px`;
+        block.style.height = `${cellSize() - 10}px`;
+        block.onclick = () => placeBlock(index);
+        container.appendChild(block);
+    });
+}
+
+function placeBlock(index) {
+    function handler(e) {
+        const rect = canvas.getBoundingClientRect();
+        let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const x = Math.floor((clientX - rect.left) / cellSize());
+        const y = Math.floor((clientY - rect.top) / cellSize());
+        if(!grid[y][x]) {
+            grid[y][x] = bottomBlocks[index];
+            bottomBlocks.splice(index, 1);
+            if(bottomBlocks.length === 0) bottomBlocks = generateBottomBlocks();
+            drawBottomBlocks();
+            drawGrid();
+            checkLines();
+            canvas.removeEventListener('click', handler);
+            canvas.removeEventListener('touchstart', handler);
+        }
+    }
+    canvas.addEventListener('click', handler);
+    canvas.addEventListener('touchstart', handler);
+}
+
+function checkLines() {
+    for(let y=0; y<gridSize; y++) {
+        if(grid[y].every(cell => cell !== null)) {
+            for(let x=0; x<gridSize; x++) grid[y][x] = null;
+        }
+    }
+    for(let x=0; x<gridSize; x++) {
+        if(grid.map(row => row[x]).every(cell => cell !== null)) {
+            for(let y=0; y<gridSize; y++) grid[y][x] = null;
+        }
+    }
+}
+
+drawGrid();
+drawBottomBlocks();
+</script>
+</body>
+</html>
